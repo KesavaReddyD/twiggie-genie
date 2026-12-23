@@ -15,9 +15,12 @@ async def test_health(client: AsyncClient) -> None:
 async def test_root(client: AsyncClient) -> None:
     res = await client.get("/")
     assert res.status_code == 200
-    body = res.json()
-    assert body["status"] == "ok"
-    assert body["mcp"] == "/mcp"
+    assert "Twiggy Genie" in res.text
+    assert "/static/app.js" in res.text
+
+    js = await client.get("/static/app.js")
+    assert js.status_code == 200
+    assert "textContent" in js.text
 
 
 def test_normalize_async_database_url() -> None:

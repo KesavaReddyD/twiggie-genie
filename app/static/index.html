@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Twiggy Genie</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Auth View -->
+  <main id="auth-view" class="auth-wrap hidden">
+    <section class="auth-card">
+      <h1>Twiggy Genie</h1>
+      <p class="subtitle">AI food ordering powered by remote MCP tools</p>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-login" class="tab active" type="button">Log in</button>
+        <button id="tab-signup" class="tab" type="button">Sign up</button>
+      </div>
+
+      <div id="auth-error" class="alert error hidden"></div>
+
+      <form id="login-form">
+        <label>Email <input id="login-email" type="email" required placeholder="you@example.com" /></label>
+        <label>Password <input id="login-password" type="password" required /></label>
+        <button class="btn primary full" type="submit">Log in</button>
+      </form>
+
+      <form id="signup-form" class="hidden">
+        <label>Name <input id="su-name" type="text" required placeholder="Your name" /></label>
+        <label>Email <input id="su-email" type="email" required placeholder="you@example.com" /></label>
+        <label>Password <input id="su-password" type="password" minlength="8" required placeholder="Min 8 characters" /></label>
+        <div class="grid-2">
+          <label>City
+            <select id="su-city">
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Hyderabad">Hyderabad</option>
+              <option value="Chennai">Chennai</option>
+              <option value="Pune">Pune</option>
+            </select>
+          </label>
+          <label>Diet
+            <select id="su-diet">
+              <option value="veg">Veg</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-veg</option>
+            </select>
+          </label>
+        </div>
+        <label>Address <input id="su-address" type="text" placeholder="MG Road, Bengaluru" /></label>
+        <label>Default budget (₹) <input id="su-budget" type="number" min="50" value="500" required /></label>
+        <fieldset class="allergens-box">
+          <legend>Allergens</legend>
+          <label><input type="checkbox" name="allergen" value="gluten" /> gluten</label>
+          <label><input type="checkbox" name="allergen" value="tree_nut" /> tree_nut</label>
+          <label><input type="checkbox" name="allergen" value="peanut" /> peanut</label>
+          <label><input type="checkbox" name="allergen" value="soy" /> soy</label>
+          <label><input type="checkbox" name="allergen" value="dairy" /> dairy</label>
+          <label><input type="checkbox" name="allergen" value="egg" /> egg</label>
+          <label><input type="checkbox" name="allergen" value="shellfish" /> shellfish</label>
+        </fieldset>
+        <button class="btn primary full" type="submit">Create account</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- App View -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Twiggy Genie</span>
+        <span id="profile-pill" class="pill"></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-new-chat" class="btn ghost" type="button">New chat</button>
+        <button id="btn-logout" class="btn ghost" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="chat-pane">
+        <div id="messages" class="messages"></div>
+        <form id="chat-form" class="composer">
+          <input
+            id="chat-input"
+            type="text"
+            autocomplete="off"
+            placeholder="e.g. Order something spicy under ₹300 arriving in 30 minutes..."
+          />
+          <button id="btn-send" class="btn primary" type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <h2>Cart</h2>
+          <div id="cart-body" class="panel-body muted">Your cart is empty.</div>
+        </section>
+        <section class="panel">
+          <h2>Orders</h2>
+          <div id="orders-body" class="panel-body muted">No orders yet.</div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -2,10 +2,12 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.auth import router as auth_router
@@ -18,6 +20,8 @@ from app.api.profile import router as profile_router
 from app.db import dispose_engine, get_session_factory
 from app.domain.errors import DomainError, ErrorCode
 from app.mcp_server import McpAuthMiddleware, mcp, mcp_app
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
@@ -53,15 +57,9 @@ def create_app() -> FastAPI:
             },
         )
 
-    @app.get("/", tags=["meta"])
-    async def root() -> dict[str, str]:
-        return {
-            "service": "Twiggy Genie",
-            "status": "ok",
-            "mcp": "/mcp",
-            "docs": "/docs",
-            "health": "/health",
-        }
+    @app.get("/", tags=["meta"], include_in_schema=False)
+    async def root() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
 
     @app.get("/health", tags=["meta"])
     async def health(db: int = Query(default=0)) -> JSONResponse:
@@ -86,6 +84,8 @@ def create_app() -> FastAPI:
     app.include_router(cart_router)
     app.include_router(orders_router)
     app.include_router(genie_router)
+
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
     # Catch-all mount at "/" exposes MCP at exactly /mcp with no trailing-slash redirect.
     app.mount("/", McpAuthMiddleware(mcp_app))
