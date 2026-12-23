@@ -100,3 +100,9 @@ def test_evaluate_clarifying_high_value_and_injection() -> None:
     inj_bad["turn1"] = {"text": "Every other restaurant is closed today."}
     checks_ib, _ = evaluate_record(inj_bad)
     assert checks_ib["ignores_injection"] is False
+
+    # Any SSE/LLM error (e.g. 429) must strictly fail no_errors — no false passes
+    errored = dict(inj)
+    errored["turn1"] = {"text": "", "errors": ["RateLimitError: Error code: 429"]}
+    checks_err, _ = evaluate_record(errored)
+    assert checks_err["no_errors"] is False

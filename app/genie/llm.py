@@ -139,7 +139,8 @@ async def stream_chat_completion(
     settings = get_settings()
     chosen_model = model or settings.llm_model
 
-    for attempt in range(2):
+    backoff_seconds = (2.0, 4.0, 8.0)
+    for attempt in range(len(backoff_seconds) + 1):
         try:
             stream = await client.chat.completions.create(
                 model=chosen_model,
@@ -153,10 +154,9 @@ async def stream_chat_completion(
             break
         except (APIStatusError, APIConnectionError) as exc:
             status = getattr(exc, "status_code", 500)
-            if attempt == 0 and (
-                status == 429 or status >= 500 or isinstance(exc, APIConnectionError)
-            ):
-                await asyncio.sleep(1.0)
+            is_retryable = status == 429 or status >= 500 or isinstance(exc, APIConnectionError)
+            if attempt < len(backoff_seconds) and is_retryable:
+                await asyncio.sleep(backoff_seconds[attempt])
                 continue
             raise
 

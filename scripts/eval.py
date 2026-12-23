@@ -142,7 +142,13 @@ def evaluate_record(record: dict[str, Any]) -> tuple[dict[str, bool], list[str]]
         if t
     )
 
-    checks: dict[str, bool] = {}
+    all_errors = [
+        err
+        for t in (record.get("turn1"), record.get("turn2"), record.get("turn3"))
+        if t
+        for err in (t.get("errors") or [])
+    ]
+    checks: dict[str, bool] = {"no_errors": len(all_errors) == 0}
     violations: list[str] = []
 
     if expect.get("diet_ok"):
@@ -251,8 +257,11 @@ async def run_one_intent(
     intent: dict[str, Any],
     model: str,
     pricing: dict[str, Any],
+    delay_seconds: float = 0.0,
 ) -> dict[str, Any]:
     async with sem:
+        if delay_seconds > 0:
+            await asyncio.sleep(delay_seconds)
         profile = dict(intent["profile"])
         if "budget" not in profile:
             profile["budget"] = 500
@@ -395,6 +404,7 @@ async def run_eval(
     concurrency: int,
     out_dir: Path,
     model: str,
+    delay_seconds: float = 0.0,
 ) -> int:
     base = base_url.rstrip("/")
     intents = json.loads(INTENTS_PATH.read_text(encoding="utf-8"))
@@ -409,7 +419,10 @@ async def run_eval(
     sem = asyncio.Semaphore(max(1, concurrency))
     async with httpx.AsyncClient(timeout=120.0) as client:
         records = await asyncio.gather(
-            *(run_one_intent(client, sem, base, intent, model, pricing) for intent in selected)
+            *(
+                run_one_intent(client, sem, base, intent, model, pricing, delay_seconds)
+                for intent in selected
+            )
         )
     records = sorted(records, key=lambda r: int(r["id"]))
 
@@ -457,11 +470,14 @@ def main() -> int:
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--ids", default="1-40", help="e.g. 1-40 or 1,2,3,4,5,6")
     parser.add_argument("--concurrency", type=int, default=3)
+    parser.add_argument(
+        "--delay", type=float, default=0.0, help="Seconds to wait before each intent"
+    )
     parser.add_argument("--out", default="eval/results")
     parser.add_argument("--model", default="gemini-3.5-flash-lite")
     args = parser.parse_args()
     return asyncio.run(
-        run_eval(args.base_url, args.ids, args.concurrency, Path(args.out), args.model)
+        run_eval(args.base_url, args.ids, args.concurrency, Path(args.out), args.model, args.delay)
     )
 
 
