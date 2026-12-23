@@ -8,6 +8,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api.auth import router as auth_router
+from app.api.eval_token import router as eval_token_router
+from app.api.profile import router as profile_router
 from app.db import dispose_engine, get_session_factory
 from app.domain.errors import DomainError, ErrorCode
 from app.mcp_server import McpAuthMiddleware, mcp, mcp_app
@@ -71,6 +74,10 @@ def create_app() -> FastAPI:
                     content={"status": "error", "db": str(exc)},
                 )
         return JSONResponse(content=payload)
+
+    app.include_router(auth_router)
+    app.include_router(profile_router)
+    app.include_router(eval_token_router)
 
     # Catch-all mount at "/" exposes MCP at exactly /mcp with no trailing-slash redirect.
     app.mount("/", McpAuthMiddleware(mcp_app))
