@@ -12,6 +12,7 @@ from app.api.auth import router as auth_router
 from app.api.cart import router as cart_router
 from app.api.catalog import router as catalog_router
 from app.api.eval_token import router as eval_token_router
+from app.api.genie import router as genie_router
 from app.api.orders import router as orders_router
 from app.api.profile import router as profile_router
 from app.db import dispose_engine, get_session_factory
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog_router)
     app.include_router(cart_router)
     app.include_router(orders_router)
+    app.include_router(genie_router)
 
     # Catch-all mount at "/" exposes MCP at exactly /mcp with no trailing-slash redirect.
     app.mount("/", McpAuthMiddleware(mcp_app))
