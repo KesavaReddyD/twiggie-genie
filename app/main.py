@@ -1,0 +1,81 @@
+"""FastAPI application entrypoint."""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from app.db import dispose_engine, get_session_factory
+from app.domain.errors import DomainError, ErrorCode
+from app.mcp_server import McpAuthMiddleware, mcp, mcp_app
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    async with mcp.session_manager.run():
+        yield
+    await dispose_engine()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Twiggy Genie",
+        version="0.1.0",
+        description="Twiggy Commerce API, remote MCP server (/mcp), and Genie AI agent.",
+        lifespan=lifespan,
+    )
+
+    @app.exception_handler(DomainError)
+    async def domain_error_handler(_request: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(status_code=exc.http_status, content=exc.to_dict())
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": ErrorCode.VALIDATION_ERROR.value,
+                    "message": str(exc.errors()),
+                }
+            },
+        )
+
+    @app.get("/", tags=["meta"])
+    async def root() -> dict[str, str]:
+        return {
+            "service": "Twiggy Genie",
+            "status": "ok",
+            "mcp": "/mcp",
+            "docs": "/docs",
+            "health": "/health",
+        }
+
+    @app.get("/health", tags=["meta"])
+    async def health(db: int = Query(default=0)) -> JSONResponse:
+        payload: dict[str, str] = {"status": "ok"}
+        if db:
+            try:
+                factory = get_session_factory()
+                async with factory() as session:
+                    await session.execute(text("SELECT 1"))
+                payload["db"] = "ok"
+            except Exception as exc:
+                return JSONResponse(
+                    status_code=503,
+                    content={"status": "error", "db": str(exc)},
+                )
+        return JSONResponse(content=payload)
+
+    # Catch-all mount at "/" exposes MCP at exactly /mcp with no trailing-slash redirect.
+    app.mount("/", McpAuthMiddleware(mcp_app))
+
+    return app
+
+
+app = create_app()
