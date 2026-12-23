@@ -5,6 +5,10 @@
     "note": "Estimated Gemini Flash-Lite pricing; adjust if your billing tier differs.",
     "updated": "2026-12-23"
   },
+  "openai/gpt-oss-120b": {
+    "input": 0.15,
+    "output": 0.60
+  },
   "gemini-3.5-flash-lite": {
     "input": 0.10,
     "output": 0.40
